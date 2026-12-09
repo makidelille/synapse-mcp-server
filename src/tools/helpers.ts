@@ -5,6 +5,14 @@ export function textResult(text: string) {
   };
 }
 
+/** Build an MCP error result with isError flag. */
+export function errorResult(text: string) {
+  return {
+    content: [{ type: "text" as const, text }],
+    isError: true as const,
+  };
+}
+
 // --- Shared Matrix API response interfaces ---
 
 export interface MessagesResponse {
