@@ -72,6 +72,7 @@ export class MatrixClient {
     this.accessToken = accessToken;
   }
 
+  /** Make an authenticated request to the Matrix homeserver. */
   async request<T>(options: RequestOptions): Promise<T> {
     const { method = "GET", path, body, query } = options;
 
@@ -122,6 +123,7 @@ export class MatrixClient {
     return parsed as T;
   }
 
+  /** Get the authenticated user's ID, caching after first call. */
   async getMyUserId(): Promise<string> {
     if (this._userId) return this._userId;
     const data = await this.request<{ user_id: string }>({
@@ -131,6 +133,7 @@ export class MatrixClient {
     return data.user_id;
   }
 
+  /** Get the list of room IDs the user has joined. */
   async getJoinedRoomIds(): Promise<string[]> {
     const data = await this.request<{ joined_rooms: string[] }>({
       path: "/_matrix/client/v3/joined_rooms",
@@ -138,12 +141,14 @@ export class MatrixClient {
     return data.joined_rooms;
   }
 
+  /** Fetch the full state of a room. */
   async getRoomState(roomId: string): Promise<RoomStateEvent[]> {
     return this.request<RoomStateEvent[]>({
       path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state`,
     });
   }
 
+  /** Build a RoomInfo summary from a room's state events. */
   async getRoomInfo(roomId: string): Promise<RoomInfo> {
     const state = await this.getRoomState(roomId);
     const myUserId = await this.getMyUserId();
@@ -186,6 +191,7 @@ export class MatrixClient {
     };
   }
 
+  /** Get info for all joined rooms, silently skipping rooms whose state can't be fetched. */
   async getAllRooms(): Promise<RoomInfo[]> {
     const roomIds = await this.getJoinedRoomIds();
     const rooms = await Promise.all(
@@ -194,6 +200,7 @@ export class MatrixClient {
     return rooms.filter((r): r is RoomInfo => r !== null);
   }
 
+  /** Find a DM or room containing a user by user ID or display name. Prefers DMs. */
   async findRoomWithUser(
     nameOrId: string
   ): Promise<RoomInfo | null> {
@@ -226,6 +233,7 @@ export class MatrixClient {
     return null;
   }
 
+  /** Find a joined room by name. Prefers exact match, falls back to substring. */
   async findRoomByName(name: string): Promise<RoomInfo | null> {
     const rooms = await this.getAllRooms();
     const query = name.toLowerCase();
@@ -242,6 +250,7 @@ export class MatrixClient {
     );
   }
 
+  /** Get an existing DM room with a user, or create one if none exists. */
   async getOrCreateDmRoom(userId: string): Promise<string> {
     const rooms = await this.getAllRooms();
     const existing = rooms.find(
@@ -292,6 +301,7 @@ export class MatrixClient {
     );
   }
 
+  /** Resolve a room ID (!...), alias (#...), or name to a room ID. */
   async resolveRoomTarget(target: string): Promise<string> {
     if (target.startsWith("!")) return target;
 
@@ -329,10 +339,12 @@ export class MatrixClient {
     return result.results[0].user_id;
   }
 
+  /** Format a Unix timestamp (ms) as an ISO 8601 string. */
   formatTimestamp(ts: number): string {
     return new Date(ts).toISOString();
   }
 
+  /** Extract and format m.room.message events into a simple array. */
   formatMessages(
     events: RoomEvent[]
   ): Array<{
