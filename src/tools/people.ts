@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { matrixClient } from "../client.js";
+import { textResult } from "./helpers.js";
 
 export function registerPeopleTools(server: McpServer) {
   server.tool(
@@ -31,11 +32,7 @@ export function registerPeopleTools(server: McpServer) {
         `Joined rooms: ${rooms.length}`,
       ].filter(Boolean);
 
-      return {
-        content: [
-          { type: "text" as const, text: lines.join("\n") },
-        ],
-      };
+      return textResult(lines.join("\n"));
     }
   );
 
@@ -62,14 +59,7 @@ export function registerPeopleTools(server: McpServer) {
       });
 
       if (result.results.length === 0) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No users found matching "${query}".`,
-            },
-          ],
-        };
+        return textResult(`No users found matching "${query}".`);
       }
 
       const lines = result.results.map((u) => {
@@ -77,14 +67,7 @@ export function registerPeopleTools(server: McpServer) {
         return `• ${name} — ${u.user_id}`;
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Found ${result.results.length} user(s):\n\n${lines.join("\n")}`,
-          },
-        ],
-      };
+      return textResult(`Found ${result.results.length} user(s):\n\n${lines.join("\n")}`);
     }
   );
 
@@ -169,11 +152,7 @@ export function registerPeopleTools(server: McpServer) {
           : "No shared rooms",
       ];
 
-      return {
-        content: [
-          { type: "text" as const, text: lines.join("\n") },
-        ],
-      };
+      return textResult(lines.join("\n"));
     }
   );
 
@@ -207,14 +186,7 @@ export function registerPeopleTools(server: McpServer) {
       });
 
       const msgText = message ? ` with message "${message}"` : "";
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Status set to ${status}${msgText}.`,
-          },
-        ],
-      };
+      return textResult(`Status set to ${status}${msgText}.`);
     }
   );
 
@@ -233,14 +205,7 @@ export function registerPeopleTools(server: McpServer) {
         body: { displayname: name },
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Display name changed to "${name}".`,
-          },
-        ],
-      };
+      return textResult(`Display name changed to "${name}".`);
     }
   );
 
@@ -356,11 +321,7 @@ export function registerPeopleTools(server: McpServer) {
         lines.push("✅ Nothing new.");
       }
 
-      return {
-        content: [
-          { type: "text" as const, text: lines.join("\n") },
-        ],
-      };
+      return textResult(lines.join("\n"));
     }
   );
 }

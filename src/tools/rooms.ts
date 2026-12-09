@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { matrixClient } from "../client.js";
+import { textResult } from "./helpers.js";
 
 export function registerRoomTools(server: McpServer) {
   server.tool(
@@ -30,17 +31,11 @@ export function registerRoomTools(server: McpServer) {
       }
 
       if (filtered.length === 0) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text:
-                filter === "all"
-                  ? "You haven't joined any rooms."
-                  : `No ${filter === "direct" ? "direct message" : "group"} rooms found.`,
-            },
-          ],
-        };
+        return textResult(
+          filter === "all"
+            ? "You haven't joined any rooms."
+            : `No ${filter === "direct" ? "direct message" : "group"} rooms found.`
+        );
       }
 
       const lines = filtered.map((r) => {
@@ -54,14 +49,7 @@ export function registerRoomTools(server: McpServer) {
         return `• [${type}] ${name}${topic} (${members})`;
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `${filtered.length} rooms:\n\n${lines.join("\n")}`,
-          },
-        ],
-      };
+      return textResult(`${filtered.length} rooms:\n\n${lines.join("\n")}`);
     }
   );
 
@@ -90,14 +78,7 @@ export function registerRoomTools(server: McpServer) {
       });
 
       if (matches.length === 0) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No rooms found matching "${query}".`,
-            },
-          ],
-        };
+        return textResult(`No rooms found matching "${query}".`);
       }
 
       const lines = matches.map((r) => {
@@ -109,14 +90,7 @@ export function registerRoomTools(server: McpServer) {
         return `• [${type}] ${name} — ${members}\n  ID: ${r.room_id}`;
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Found ${matches.length} room(s) matching "${query}":\n\n${lines.join("\n\n")}`,
-          },
-        ],
-      };
+      return textResult(`Found ${matches.length} room(s) matching "${query}":\n\n${lines.join("\n\n")}`);
     }
   );
 
@@ -138,11 +112,7 @@ export function registerRoomTools(server: McpServer) {
         `Room ID: ${info.room_id}`,
       ].filter(Boolean);
 
-      return {
-        content: [
-          { type: "text" as const, text: lines.join("\n") },
-        ],
-      };
+      return textResult(lines.join("\n"));
     }
   );
 
@@ -200,14 +170,7 @@ export function registerRoomTools(server: McpServer) {
       const inviteText =
         invitedCount > 0 ? ` and invited ${invitedCount} people` : "";
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Created ${isPrivate ? "private" : "public"} room "${name}"${inviteText}.\nRoom ID: ${data.room_id}`,
-          },
-        ],
-      };
+      return textResult(`Created ${isPrivate ? "private" : "public"} room "${name}"${inviteText}.\nRoom ID: ${data.room_id}`);
     }
   );
 
@@ -230,14 +193,7 @@ export function registerRoomTools(server: McpServer) {
         body: {},
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Joined room ${data.room_id}`,
-          },
-        ],
-      };
+      return textResult(`Joined room ${data.room_id}`);
     }
   );
 
@@ -257,11 +213,7 @@ export function registerRoomTools(server: McpServer) {
         body: reason ? { reason } : {},
       });
 
-      return {
-        content: [
-          { type: "text" as const, text: `Left the room.` },
-        ],
-      };
+      return textResult(`Left the room.`);
     }
   );
 
@@ -300,14 +252,7 @@ export function registerRoomTools(server: McpServer) {
         body: { user_id: userId },
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Invited ${userId} to the room.`,
-          },
-        ],
-      };
+      return textResult(`Invited ${userId} to the room.`);
     }
   );
 
@@ -328,14 +273,7 @@ export function registerRoomTools(server: McpServer) {
         body: { user_id: person, reason },
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Removed ${person} from the room.`,
-          },
-        ],
-      };
+      return textResult(`Removed ${person} from the room.`);
     }
   );
 
@@ -355,14 +293,7 @@ export function registerRoomTools(server: McpServer) {
         body: { name },
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Room renamed to "${name}".`,
-          },
-        ],
-      };
+      return textResult(`Room renamed to "${name}".`);
     }
   );
 
@@ -382,14 +313,7 @@ export function registerRoomTools(server: McpServer) {
         body: { topic },
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Topic updated.`,
-          },
-        ],
-      };
+      return textResult(`Topic updated.`);
     }
   );
 }

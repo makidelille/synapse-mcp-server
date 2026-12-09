@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { matrixClient } from "../client.js";
 import { randomUUID } from "node:crypto";
+import { textResult } from "./helpers.js";
 
 export function registerConversationTools(server: McpServer) {
   server.tool(
@@ -63,14 +64,7 @@ export function registerConversationTools(server: McpServer) {
         body: content,
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Message sent to ${context} (event: ${data.event_id})`,
-          },
-        ],
-      };
+      return textResult(`Message sent to ${context} (event: ${data.event_id})`);
     }
   );
 
@@ -97,14 +91,7 @@ export function registerConversationTools(server: McpServer) {
         },
       });
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Reply sent (event: ${data.event_id})`,
-          },
-        ],
-      };
+      return textResult(`Reply sent (event: ${data.event_id})`);
     }
   );
 
@@ -131,11 +118,7 @@ export function registerConversationTools(server: McpServer) {
         },
       });
 
-      return {
-        content: [
-          { type: "text" as const, text: `Reacted with ${emoji}` },
-        ],
-      };
+      return textResult(`Reacted with ${emoji}`);
     }
   );
 
@@ -201,25 +184,14 @@ export function registerConversationTools(server: McpServer) {
       const messages = matrixClient.formatMessages(data.chunk).reverse();
 
       if (messages.length === 0) {
-        return {
-          content: [
-            { type: "text" as const, text: `No messages found in ${label}.` },
-          ],
-        };
+        return textResult(`No messages found in ${label}.`);
       }
 
       const formatted = messages
         .map((m) => `[${m.time}] ${m.sender}: ${m.body}  (event: ${m.event_id})`)
         .join("\n");
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Last ${messages.length} messages from ${label} (room: ${roomId}):\n\n${formatted}`,
-          },
-        ],
-      };
+      return textResult(`Last ${messages.length} messages from ${label} (room: ${roomId}):\n\n${formatted}`);
     }
   );
 
@@ -291,28 +263,14 @@ export function registerConversationTools(server: McpServer) {
         }));
 
       if (results.length === 0) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No messages found matching "${query}".`,
-            },
-          ],
-        };
+        return textResult(`No messages found matching "${query}".`);
       }
 
       const formatted = results
         .map((r) => `[${r.time}] ${r.sender} in ${r.room_id}: ${r.body}`)
         .join("\n");
 
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `Found ${data.search_categories.room_events.count} results for "${query}":\n\n${formatted}`,
-          },
-        ],
-      };
+      return textResult(`Found ${data.search_categories.room_events.count} results for "${query}":\n\n${formatted}`);
     }
   );
 
@@ -334,11 +292,7 @@ export function registerConversationTools(server: McpServer) {
         body: reason ? { reason } : {},
       });
 
-      return {
-        content: [
-          { type: "text" as const, text: "Message deleted." },
-        ],
-      };
+      return textResult("Message deleted.");
     }
   );
 
@@ -384,11 +338,7 @@ export function registerConversationTools(server: McpServer) {
         });
       }
 
-      return {
-        content: [
-          { type: "text" as const, text: `Marked as read.` },
-        ],
-      };
+      return textResult(`Marked as read.`);
     }
   );
 }
