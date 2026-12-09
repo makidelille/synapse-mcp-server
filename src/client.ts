@@ -239,6 +239,35 @@ export class MatrixClient {
     return data.room_id;
   }
 
+  /** Resolve a flexible target (room ID, alias, person name/ID, or room name) to a room ID and label. */
+  async resolveRoomOrPerson(target: string): Promise<{ roomId: string; label: string }> {
+    if (target.startsWith("@")) {
+      const room = await this.findRoomWithUser(target);
+      if (!room)
+        throw new Error(`No conversation found with ${target}`);
+      return { roomId: room.room_id, label: `DM with ${target}` };
+    }
+
+    if (target.startsWith("!") || target.startsWith("#")) {
+      const roomId = await this.resolveRoomTarget(target);
+      return { roomId, label: target };
+    }
+
+    const dm = await this.findRoomWithUser(target);
+    if (dm && (dm.is_direct || dm.member_count === 2)) {
+      return { roomId: dm.room_id, label: `DM with ${target}` };
+    }
+
+    const namedRoom = await this.findRoomByName(target);
+    if (namedRoom) {
+      return { roomId: namedRoom.room_id, label: `"${namedRoom.name}"` };
+    }
+
+    throw new Error(
+      `Could not find a room or person matching "${target}". Try using a room ID (!...), alias (#...), or exact user ID (@...).`
+    );
+  }
+
   async resolveRoomTarget(target: string): Promise<string> {
     if (target.startsWith("!")) return target;
 

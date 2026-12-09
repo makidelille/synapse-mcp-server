@@ -27,25 +27,10 @@ export function registerConversationTools(server: McpServer) {
       if (to.startsWith("@")) {
         roomId = await matrixClient.getOrCreateDmRoom(to);
         context = `DM to ${to}`;
-      } else if (to.startsWith("!") || to.startsWith("#")) {
-        roomId = await matrixClient.resolveRoomTarget(to);
-        context = `room ${to}`;
       } else {
-        const dmRoom = await matrixClient.findRoomWithUser(to);
-        if (dmRoom && (dmRoom.is_direct || dmRoom.member_count === 2)) {
-          roomId = dmRoom.room_id;
-          context = `DM to ${to} (${dmRoom.name || dmRoom.room_id})`;
-        } else {
-          const namedRoom = await matrixClient.findRoomByName(to);
-          if (namedRoom) {
-            roomId = namedRoom.room_id;
-            context = `room "${namedRoom.name}"`;
-          } else {
-            throw new Error(
-              `Could not find a room or person matching "${to}". Try using a room ID (!...), alias (#...), or exact user ID (@...).`
-            );
-          }
-        }
+        const resolved = await matrixClient.resolveRoomOrPerson(to);
+        roomId = resolved.roomId;
+        context = resolved.label.replace("DM with", "DM to");
       }
 
       const txnId = randomUUID();
@@ -138,35 +123,7 @@ export function registerConversationTools(server: McpServer) {
         .describe("Number of messages to read (default 20)"),
     },
     async ({ from, count }) => {
-      let roomId: string;
-      let label: string;
-
-      if (from.startsWith("@")) {
-        const room = await matrixClient.findRoomWithUser(from);
-        if (!room)
-          throw new Error(`No conversation found with ${from}`);
-        roomId = room.room_id;
-        label = `DM with ${from}`;
-      } else if (from.startsWith("!") || from.startsWith("#")) {
-        roomId = await matrixClient.resolveRoomTarget(from);
-        label = from;
-      } else {
-        const dm = await matrixClient.findRoomWithUser(from);
-        if (dm && (dm.is_direct || dm.member_count === 2)) {
-          roomId = dm.room_id;
-          label = `DM with ${from}`;
-        } else {
-          const namedRoom = await matrixClient.findRoomByName(from);
-          if (namedRoom) {
-            roomId = namedRoom.room_id;
-            label = `"${namedRoom.name}"`;
-          } else {
-            throw new Error(
-              `Could not find a room or person matching "${from}".`
-            );
-          }
-        }
-      }
+      const { roomId, label } = await matrixClient.resolveRoomOrPerson(from);
 
       const data = await matrixClient.request<{
         chunk: Array<{
@@ -212,16 +169,12 @@ export function registerConversationTools(server: McpServer) {
       const filter: Record<string, unknown> = {};
 
       if (scope) {
-        let roomId: string | undefined;
-        if (scope.startsWith("!") || scope.startsWith("#")) {
-          roomId = await matrixClient.resolveRoomTarget(scope);
-        } else {
-          const room =
-            (await matrixClient.findRoomWithUser(scope)) ||
-            (await matrixClient.findRoomByName(scope));
-          roomId = room?.room_id;
+        try {
+          const resolved = await matrixClient.resolveRoomOrPerson(scope);
+          filter.rooms = [resolved.roomId];
+        } catch {
+          // scope didn't match any room/person — search globally
         }
-        if (roomId) filter.rooms = [roomId];
       }
 
       const data = await matrixClient.request<{
@@ -303,16 +256,7 @@ export function registerConversationTools(server: McpServer) {
       room: z.string().describe("Room name, alias, ID, or person name"),
     },
     async ({ room }) => {
-      let roomId: string;
-      if (room.startsWith("!") || room.startsWith("#")) {
-        roomId = await matrixClient.resolveRoomTarget(room);
-      } else {
-        const found =
-          (await matrixClient.findRoomWithUser(room)) ||
-          (await matrixClient.findRoomByName(room));
-        if (!found) throw new Error(`Could not find "${room}".`);
-        roomId = found.room_id;
-      }
+      const { roomId } = await matrixClient.resolveRoomOrPerson(room);
 
       const data = await matrixClient.request<{
         chunk: Array<{ event_id: string }>;
