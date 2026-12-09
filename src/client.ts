@@ -14,10 +14,31 @@ export interface MatrixError {
   error: string;
 }
 
+interface RoomMemberContent {
+  membership: string;
+  displayname?: string;
+  is_direct?: boolean;
+}
+
+interface RoomNameContent {
+  name: string;
+}
+
+interface RoomTopicContent {
+  topic: string;
+}
+
+interface MessageContent {
+  msgtype: string;
+  body: string;
+  format?: string;
+  formatted_body?: string;
+}
+
 interface RoomStateEvent {
   type: string;
   state_key: string;
-  content: Record<string, unknown>;
+  content: RoomMemberContent | RoomNameContent | RoomTopicContent | Record<string, unknown>;
   sender: string;
 }
 
@@ -26,7 +47,7 @@ interface RoomEvent {
   event_id: string;
   sender: string;
   origin_server_ts: number;
-  content: Record<string, unknown>;
+  content: MessageContent | Record<string, unknown>;
 }
 
 export interface RoomInfo {
@@ -127,30 +148,33 @@ export class MatrixClient {
     const state = await this.getRoomState(roomId);
     const myUserId = await this.getMyUserId();
 
-    const name =
-      (state.find((e) => e.type === "m.room.name")?.content?.name as
-        | string
-        | undefined) || null;
-    const topic =
-      (state.find((e) => e.type === "m.room.topic")?.content?.topic as
-        | string
-        | undefined) || null;
+    const nameEvent = state.find((e) => e.type === "m.room.name");
+    const name = nameEvent
+      ? (nameEvent.content as RoomNameContent).name || null
+      : null;
+
+    const topicEvent = state.find((e) => e.type === "m.room.topic");
+    const topic = topicEvent
+      ? (topicEvent.content as RoomTopicContent).topic || null
+      : null;
 
     const joinedMembers = state.filter(
-      (e) => e.type === "m.room.member" && e.content?.membership === "join"
+      (e) =>
+        e.type === "m.room.member" &&
+        (e.content as RoomMemberContent).membership === "join"
     );
 
     const members = joinedMembers.map((m) => ({
       user_id: m.state_key,
-      displayname:
-        (m.content?.displayname as string | undefined) || null,
+      displayname: (m.content as RoomMemberContent).displayname || null,
     }));
 
     const directEvent = state.find(
       (e) => e.type === "m.room.member" && e.state_key === myUserId
     );
-    const isDirect =
-      (directEvent?.content?.is_direct as boolean | undefined) || false;
+    const isDirect = directEvent
+      ? (directEvent.content as RoomMemberContent).is_direct || false
+      : false;
 
     return {
       room_id: roomId,
@@ -322,7 +346,7 @@ export class MatrixClient {
       .map((e) => ({
         sender: e.sender,
         time: this.formatTimestamp(e.origin_server_ts),
-        body: (e.content.body as string) || "",
+        body: (e.content as MessageContent).body || "",
         event_id: e.event_id,
       }));
   }
