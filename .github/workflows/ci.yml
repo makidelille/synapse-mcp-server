@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [20, 22]
+        node-version: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,7 +89,7 @@ jobs:
 
       - name: Verify MCP endpoint
         run: |
-          RESPONSE=$(curl -sf http://localhost:3100/mcp \
+          RESPONSE=$(curl -s --max-time 5 http://localhost:3100/mcp \
             -H "Content-Type: application/json" \
             -H "Accept: application/json, text/event-stream" \
             -d '{
@@ -101,10 +101,15 @@ jobs:
                 "capabilities": {},
                 "clientInfo": { "name": "ci-test", "version": "1.0.0" }
               }
-            }')
+            }' || true)
+          echo "Raw response:"
           echo "$RESPONSE"
-          echo "$RESPONSE" | jq -e '.result.protocolVersion'
-          echo "$RESPONSE" | jq -e '.result.serverInfo.name'
+          # Extract JSON from SSE data: line
+          JSON=$(echo "$RESPONSE" | grep '^data: ' | head -1 | sed 's/^data: //')
+          echo "Parsed JSON:"
+          echo "$JSON"
+          echo "$JSON" | jq -e '.result.protocolVersion'
+          echo "$JSON" | jq -e '.result.serverInfo.name == "synapse-mcp-server"'
 
       - name: Stop container
         if: always()
