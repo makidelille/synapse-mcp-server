@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { matrixClient } from "../client.js";
+import { matrixClient, API, roomPath } from "../client.js";
 import { textResult } from "./helpers.js";
 
 export function registerRoomTools(server: McpServer) {
@@ -153,7 +153,7 @@ export function registerRoomTools(server: McpServer) {
 
       const data = await matrixClient.request<{ room_id: string }>({
         method: "POST",
-        path: "/_matrix/client/v3/createRoom",
+        path: `${API}/createRoom`,
         body,
       });
 
@@ -180,7 +180,7 @@ export function registerRoomTools(server: McpServer) {
 
       const data = await matrixClient.request<{ room_id: string }>({
         method: "POST",
-        path: `/_matrix/client/v3/join/${encodeURIComponent(target)}`,
+        path: `${API}/join/${encodeURIComponent(target)}`,
         body: {},
       });
 
@@ -200,7 +200,7 @@ export function registerRoomTools(server: McpServer) {
 
       await matrixClient.request({
         method: "POST",
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/leave`,
+        path: roomPath(roomId, "/leave"),
         body: reason ? { reason } : {},
       });
 
@@ -224,7 +224,7 @@ export function registerRoomTools(server: McpServer) {
 
       await matrixClient.request({
         method: "POST",
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/invite`,
+        path: roomPath(roomId, "/invite"),
         body: { user_id: userId },
       });
 
@@ -245,7 +245,7 @@ export function registerRoomTools(server: McpServer) {
 
       await matrixClient.request({
         method: "POST",
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/kick`,
+        path: roomPath(roomId, "/kick"),
         body: { user_id: person, reason },
       });
 
@@ -265,7 +265,7 @@ export function registerRoomTools(server: McpServer) {
 
       await matrixClient.request({
         method: "PUT",
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.name/`,
+        path: roomPath(roomId, "/state/m.room.name/"),
         body: { name },
       });
 
@@ -285,7 +285,7 @@ export function registerRoomTools(server: McpServer) {
 
       await matrixClient.request({
         method: "PUT",
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.topic/`,
+        path: roomPath(roomId, "/state/m.room.topic/"),
         body: { topic },
       });
 

@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { matrixClient } from "../client.js";
+import { matrixClient, API, roomPath } from "../client.js";
 import { randomUUID } from "node:crypto";
 import { textResult } from "./helpers.js";
 
@@ -45,7 +45,7 @@ export function registerConversationTools(server: McpServer) {
 
       const data = await matrixClient.request<{ event_id: string }>({
         method: "PUT",
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${txnId}`,
+        path: roomPath(roomId, `/send/m.room.message/${txnId}`),
         body: content,
       });
 
@@ -66,7 +66,7 @@ export function registerConversationTools(server: McpServer) {
 
       const data = await matrixClient.request<{ event_id: string }>({
         method: "PUT",
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(room_id)}/send/m.room.message/${txnId}`,
+        path: roomPath(room_id, `/send/m.room.message/${txnId}`),
         body: {
           msgtype: "m.text",
           body: message,
@@ -93,7 +93,7 @@ export function registerConversationTools(server: McpServer) {
 
       await matrixClient.request({
         method: "PUT",
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(room_id)}/send/m.reaction/${txnId}`,
+        path: roomPath(room_id, `/send/m.reaction/${txnId}`),
         body: {
           "m.relates_to": {
             rel_type: "m.annotation",
@@ -134,7 +134,7 @@ export function registerConversationTools(server: McpServer) {
           event_id: string;
         }>;
       }>({
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages`,
+        path: roomPath(roomId, "/messages"),
         query: { dir: "b", limit: count },
       });
 
@@ -194,7 +194,7 @@ export function registerConversationTools(server: McpServer) {
         };
       }>({
         method: "POST",
-        path: "/_matrix/client/v3/search",
+        path: `${API}/search`,
         body: {
           search_categories: {
             room_events: {
@@ -241,7 +241,7 @@ export function registerConversationTools(server: McpServer) {
 
       await matrixClient.request({
         method: "PUT",
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/redact/${encodeURIComponent(event_id)}/${txnId}`,
+        path: roomPath(roomId, `/redact/${encodeURIComponent(event_id)}/${txnId}`),
         body: reason ? { reason } : {},
       });
 
@@ -261,7 +261,7 @@ export function registerConversationTools(server: McpServer) {
       const data = await matrixClient.request<{
         chunk: Array<{ event_id: string }>;
       }>({
-        path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages`,
+        path: roomPath(roomId, "/messages"),
         query: { dir: "b", limit: 1 },
       });
 
@@ -269,12 +269,12 @@ export function registerConversationTools(server: McpServer) {
         const lastEventId = data.chunk[0].event_id;
         await matrixClient.request({
           method: "POST",
-          path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(lastEventId)}`,
+          path: roomPath(roomId, `/receipt/m.read/${encodeURIComponent(lastEventId)}`),
           body: {},
         });
         await matrixClient.request({
           method: "POST",
-          path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/read_markers`,
+          path: roomPath(roomId, "/read_markers"),
           body: {
             "m.fully_read": lastEventId,
             "m.read": lastEventId,

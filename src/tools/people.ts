@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { matrixClient } from "../client.js";
+import { matrixClient, API } from "../client.js";
 import { textResult } from "./helpers.js";
 
 export function registerPeopleTools(server: McpServer) {
@@ -13,14 +13,14 @@ export function registerPeopleTools(server: McpServer) {
         user_id: string;
         device_id?: string;
       }>({
-        path: "/_matrix/client/v3/account/whoami",
+        path: `${API}/account/whoami`,
       });
 
       const profile = await matrixClient.request<{
         displayname?: string;
         avatar_url?: string;
       }>({
-        path: `/_matrix/client/v3/profile/${encodeURIComponent(whoami.user_id)}`,
+        path: `${API}/profile/${encodeURIComponent(whoami.user_id)}`,
       });
 
       const rooms = await matrixClient.getJoinedRoomIds();
@@ -54,7 +54,7 @@ export function registerPeopleTools(server: McpServer) {
         limited: boolean;
       }>({
         method: "POST",
-        path: "/_matrix/client/v3/user_directory/search",
+        path: `${API}/user_directory/search`,
         body: { search_term: query, limit: 10 },
       });
 
@@ -86,7 +86,7 @@ export function registerPeopleTools(server: McpServer) {
         displayname?: string;
         avatar_url?: string;
       }>({
-        path: `/_matrix/client/v3/profile/${encodeURIComponent(userId)}`,
+        path: `${API}/profile/${encodeURIComponent(userId)}`,
       });
 
       let presenceText = "unknown";
@@ -97,7 +97,7 @@ export function registerPeopleTools(server: McpServer) {
           status_msg?: string;
           currently_active?: boolean;
         }>({
-          path: `/_matrix/client/v3/presence/${encodeURIComponent(userId)}/status`,
+          path: `${API}/presence/${encodeURIComponent(userId)}/status`,
         });
         presenceText = presence.currently_active
           ? "🟢 online"
@@ -163,7 +163,7 @@ export function registerPeopleTools(server: McpServer) {
 
       await matrixClient.request({
         method: "PUT",
-        path: `/_matrix/client/v3/presence/${encodeURIComponent(userId)}/status`,
+        path: `${API}/presence/${encodeURIComponent(userId)}/status`,
         body: {
           presence: presenceMap[status],
           status_msg: message,
@@ -186,7 +186,7 @@ export function registerPeopleTools(server: McpServer) {
 
       await matrixClient.request({
         method: "PUT",
-        path: `/_matrix/client/v3/profile/${encodeURIComponent(userId)}/displayname`,
+        path: `${API}/profile/${encodeURIComponent(userId)}/displayname`,
         body: { displayname: name },
       });
 
@@ -241,7 +241,7 @@ export function registerPeopleTools(server: McpServer) {
           >;
         };
       }>({
-        path: "/_matrix/client/v3/sync",
+        path: `${API}/sync`,
         query: { timeout: 0, filter },
       });
 

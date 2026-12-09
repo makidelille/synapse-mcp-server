@@ -2,6 +2,14 @@ const MATRIX_HOMESERVER_URL =
   process.env.MATRIX_HOMESERVER_URL || "http://localhost:8008";
 const MATRIX_ACCESS_TOKEN = process.env.MATRIX_ACCESS_TOKEN || "";
 
+/** Base path for all Matrix Client-Server API v3 endpoints. */
+export const API = "/_matrix/client/v3";
+
+/** Build a room-scoped API path. */
+export function roomPath(roomId: string, suffix = ""): string {
+  return `${API}/rooms/${encodeURIComponent(roomId)}${suffix}`;
+}
+
 interface RequestOptions {
   method?: string;
   path: string;
@@ -127,7 +135,7 @@ export class MatrixClient {
   async getMyUserId(): Promise<string> {
     if (this._userId) return this._userId;
     const data = await this.request<{ user_id: string }>({
-      path: "/_matrix/client/v3/account/whoami",
+      path: `${API}/account/whoami`,
     });
     this._userId = data.user_id;
     return data.user_id;
@@ -136,7 +144,7 @@ export class MatrixClient {
   /** Get the list of room IDs the user has joined. */
   async getJoinedRoomIds(): Promise<string[]> {
     const data = await this.request<{ joined_rooms: string[] }>({
-      path: "/_matrix/client/v3/joined_rooms",
+      path: `${API}/joined_rooms`,
     });
     return data.joined_rooms;
   }
@@ -144,7 +152,7 @@ export class MatrixClient {
   /** Fetch the full state of a room. */
   async getRoomState(roomId: string): Promise<RoomStateEvent[]> {
     return this.request<RoomStateEvent[]>({
-      path: `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state`,
+      path: roomPath(roomId, "/state"),
     });
   }
 
@@ -262,7 +270,7 @@ export class MatrixClient {
 
     const data = await this.request<{ room_id: string }>({
       method: "POST",
-      path: "/_matrix/client/v3/createRoom",
+      path: `${API}/createRoom`,
       body: {
         is_direct: true,
         invite: [userId],
@@ -307,7 +315,7 @@ export class MatrixClient {
 
     if (target.startsWith("#")) {
       const data = await this.request<{ room_id: string }>({
-        path: `/_matrix/client/v3/directory/room/${encodeURIComponent(target)}`,
+        path: `${API}/directory/room/${encodeURIComponent(target)}`,
       });
       return data.room_id;
     }
@@ -328,7 +336,7 @@ export class MatrixClient {
       results: Array<{ user_id: string }>;
     }>({
       method: "POST",
-      path: "/_matrix/client/v3/user_directory/search",
+      path: `${API}/user_directory/search`,
       body: { search_term: person, limit: 1 },
     });
 
