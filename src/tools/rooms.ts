@@ -133,7 +133,12 @@ export function registerRoomTools(server: McpServer) {
         .describe("Whether the room is private (default: true)"),
     },
     async ({ name, topic, invite, private: isPrivate }) => {
-      const body: Record<string, unknown> = {
+      const body: {
+        name: string;
+        preset: string;
+        topic?: string;
+        invite?: string[];
+      } = {
         name,
         preset: isPrivate ? "private_chat" : "public_chat",
       };
@@ -157,7 +162,7 @@ export function registerRoomTools(server: McpServer) {
         body,
       });
 
-      const invitedCount = (body.invite as string[] | undefined)?.length || 0;
+      const invitedCount = body.invite?.length || 0;
       const inviteText =
         invitedCount > 0 ? ` and invited ${invitedCount} people` : "";
 
