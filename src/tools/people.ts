@@ -1,7 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { matrixClient, API } from "../client.js";
-import { textResult } from "./helpers.js";
+import {
+  textResult,
+  UserDirectoryResponse,
+  ProfileResponse,
+  PresenceResponse,
+  SyncResponse,
+} from "./helpers.js";
 
 export function registerPeopleTools(server: McpServer) {
   server.tool(
@@ -16,10 +22,7 @@ export function registerPeopleTools(server: McpServer) {
         path: `${API}/account/whoami`,
       });
 
-      const profile = await matrixClient.request<{
-        displayname?: string;
-        avatar_url?: string;
-      }>({
+      const profile = await matrixClient.request<ProfileResponse>({
         path: `${API}/profile/${encodeURIComponent(whoami.user_id)}`,
       });
 
@@ -45,14 +48,7 @@ export function registerPeopleTools(server: McpServer) {
         .describe("Name or user ID to search for"),
     },
     async ({ query }) => {
-      const result = await matrixClient.request<{
-        results: Array<{
-          user_id: string;
-          display_name?: string;
-          avatar_url?: string;
-        }>;
-        limited: boolean;
-      }>({
+      const result = await matrixClient.request<UserDirectoryResponse>({
         method: "POST",
         path: `${API}/user_directory/search`,
         body: { search_term: query, limit: 10 },
@@ -82,21 +78,13 @@ export function registerPeopleTools(server: McpServer) {
     async ({ person }) => {
       const userId = await matrixClient.resolveUserId(person);
 
-      const profile = await matrixClient.request<{
-        displayname?: string;
-        avatar_url?: string;
-      }>({
+      const profile = await matrixClient.request<ProfileResponse>({
         path: `${API}/profile/${encodeURIComponent(userId)}`,
       });
 
       let presenceText = "unknown";
       try {
-        const presence = await matrixClient.request<{
-          presence: string;
-          last_active_ago?: number;
-          status_msg?: string;
-          currently_active?: boolean;
-        }>({
+        const presence = await matrixClient.request<PresenceResponse>({
           path: `${API}/presence/${encodeURIComponent(userId)}/status`,
         });
         presenceText = presence.currently_active
@@ -207,40 +195,7 @@ export function registerPeopleTools(server: McpServer) {
         presence: { types: [] },
       });
 
-      const data = await matrixClient.request<{
-        next_batch: string;
-        rooms?: {
-          join?: Record<
-            string,
-            {
-              timeline: {
-                events: Array<{
-                  type: string;
-                  sender: string;
-                  content: Record<string, unknown>;
-                  origin_server_ts: number;
-                }>;
-              };
-              unread_notifications?: {
-                notification_count: number;
-                highlight_count: number;
-              };
-            }
-          >;
-          invite?: Record<
-            string,
-            {
-              invite_state: {
-                events: Array<{
-                  type: string;
-                  content: Record<string, unknown>;
-                  sender: string;
-                }>;
-              };
-            }
-          >;
-        };
-      }>({
+      const data = await matrixClient.request<SyncResponse>({
         path: `${API}/sync`,
         query: { timeout: 0, filter },
       });

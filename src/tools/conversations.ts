@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { matrixClient, API, roomPath } from "../client.js";
 import { randomUUID } from "node:crypto";
-import { textResult } from "./helpers.js";
+import { textResult, MessagesResponse, SearchResponse, SearchFilter } from "./helpers.js";
 
 export function registerConversationTools(server: McpServer) {
   server.tool(
@@ -34,10 +34,12 @@ export function registerConversationTools(server: McpServer) {
       }
 
       const txnId = randomUUID();
-      const content: Record<string, unknown> = {
-        msgtype: "m.text",
-        body: message,
-      };
+      const content: {
+        msgtype: string;
+        body: string;
+        format?: string;
+        formatted_body?: string;
+      } = { msgtype: "m.text", body: message };
       if (html) {
         content.format = "org.matrix.custom.html";
         content.formatted_body = html;
@@ -125,15 +127,7 @@ export function registerConversationTools(server: McpServer) {
     async ({ from, count }) => {
       const { roomId, label } = await matrixClient.resolveRoomOrPerson(from);
 
-      const data = await matrixClient.request<{
-        chunk: Array<{
-          type: string;
-          sender: string;
-          content: Record<string, unknown>;
-          origin_server_ts: number;
-          event_id: string;
-        }>;
-      }>({
+      const data = await matrixClient.request<MessagesResponse>({
         path: roomPath(roomId, "/messages"),
         query: { dir: "b", limit: count },
       });
@@ -166,7 +160,7 @@ export function registerConversationTools(server: McpServer) {
       count: z.number().optional().default(10).describe("Max results"),
     },
     async ({ query, in: scope, count }) => {
-      const filter: Record<string, unknown> = {};
+      const filter: SearchFilter = {};
 
       if (scope) {
         try {
@@ -177,22 +171,7 @@ export function registerConversationTools(server: McpServer) {
         }
       }
 
-      const data = await matrixClient.request<{
-        search_categories: {
-          room_events: {
-            results: Array<{
-              result: {
-                event_id: string;
-                sender: string;
-                content: Record<string, unknown>;
-                origin_server_ts: number;
-                room_id: string;
-              };
-            }>;
-            count: number;
-          };
-        };
-      }>({
+      const data = await matrixClient.request<SearchResponse>({
         method: "POST",
         path: `${API}/search`,
         body: {
@@ -210,7 +189,7 @@ export function registerConversationTools(server: McpServer) {
         data.search_categories.room_events.results.map((r) => ({
           sender: r.result.sender,
           time: matrixClient.formatTimestamp(r.result.origin_server_ts),
-          body: r.result.content.body as string,
+          body: r.result.content.body || "",
           room_id: r.result.room_id,
           event_id: r.result.event_id,
         }));
@@ -258,9 +237,7 @@ export function registerConversationTools(server: McpServer) {
     async ({ room }) => {
       const { roomId } = await matrixClient.resolveRoomOrPerson(room);
 
-      const data = await matrixClient.request<{
-        chunk: Array<{ event_id: string }>;
-      }>({
+      const data = await matrixClient.request<MessagesResponse>({
         path: roomPath(roomId, "/messages"),
         query: { dir: "b", limit: 1 },
       });
