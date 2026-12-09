@@ -142,19 +142,10 @@ export function registerRoomTools(server: McpServer) {
       if (invite && invite.length > 0) {
         const resolved: string[] = [];
         for (const person of invite) {
-          if (person.startsWith("@")) {
-            resolved.push(person);
-          } else {
-            const result = await matrixClient.request<{
-              results: Array<{ user_id: string }>;
-            }>({
-              method: "POST",
-              path: "/_matrix/client/v3/user_directory/search",
-              body: { search_term: person, limit: 1 },
-            });
-            if (result.results.length > 0) {
-              resolved.push(result.results[0].user_id);
-            }
+          try {
+            resolved.push(await matrixClient.resolveUserId(person));
+          } catch {
+            // Skip unresolvable invitees
           }
         }
         if (resolved.length > 0) body.invite = resolved;
@@ -229,22 +220,7 @@ export function registerRoomTools(server: McpServer) {
     async ({ person, room }) => {
       const roomId = await matrixClient.resolveRoomTarget(room);
 
-      let userId: string;
-      if (person.startsWith("@")) {
-        userId = person;
-      } else {
-        const result = await matrixClient.request<{
-          results: Array<{ user_id: string; display_name?: string }>;
-        }>({
-          method: "POST",
-          path: "/_matrix/client/v3/user_directory/search",
-          body: { search_term: person, limit: 1 },
-        });
-        if (result.results.length === 0) {
-          throw new Error(`User "${person}" not found.`);
-        }
-        userId = result.results[0].user_id;
-      }
+      const userId = await matrixClient.resolveUserId(person);
 
       await matrixClient.request({
         method: "POST",

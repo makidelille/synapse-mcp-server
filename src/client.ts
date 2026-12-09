@@ -286,6 +286,25 @@ export class MatrixClient {
     );
   }
 
+  /** Resolve a display name or user ID (@...) to a user ID, searching the user directory if needed. */
+  async resolveUserId(person: string): Promise<string> {
+    if (person.startsWith("@")) return person;
+
+    const result = await this.request<{
+      results: Array<{ user_id: string }>;
+    }>({
+      method: "POST",
+      path: "/_matrix/client/v3/user_directory/search",
+      body: { search_term: person, limit: 1 },
+    });
+
+    if (result.results.length === 0) {
+      throw new Error(`User "${person}" not found.`);
+    }
+
+    return result.results[0].user_id;
+  }
+
   formatTimestamp(ts: number): string {
     return new Date(ts).toISOString();
   }

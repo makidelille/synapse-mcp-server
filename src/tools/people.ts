@@ -80,22 +80,7 @@ export function registerPeopleTools(server: McpServer) {
         .describe("Display name or user ID (@user:server)"),
     },
     async ({ person }) => {
-      let userId: string;
-      if (person.startsWith("@")) {
-        userId = person;
-      } else {
-        const result = await matrixClient.request<{
-          results: Array<{ user_id: string }>;
-        }>({
-          method: "POST",
-          path: "/_matrix/client/v3/user_directory/search",
-          body: { search_term: person, limit: 1 },
-        });
-        if (result.results.length === 0) {
-          throw new Error(`User "${person}" not found.`);
-        }
-        userId = result.results[0].user_id;
-      }
+      const userId = await matrixClient.resolveUserId(person);
 
       const profile = await matrixClient.request<{
         displayname?: string;
