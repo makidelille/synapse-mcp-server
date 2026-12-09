@@ -1,0 +1,30 @@
+services:
+  synapse-mcp-server:
+    build: .
+    container_name: synapse-mcp-server
+    restart: unless-stopped
+    environment:
+      - MCP_TRANSPORT=http
+      - MCP_PORT=3100
+      - MATRIX_HOMESERVER_URL=http://synapse:8008
+      - MATRIX_ACCESS_TOKEN=${MATRIX_ACCESS_TOKEN}
+      - MCP_AUTH_TOKEN=${MCP_AUTH_TOKEN}
+    networks:
+      - proxy
+      - internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.synapse-mcp.entrypoints=websecure"
+      - "traefik.http.routers.synapse-mcp.rule=Host(`mcp-matrix.jdonque.fr`)"
+      - "traefik.http.services.synapse-mcp.loadbalancer.server.port=3100"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3100/health"]
+      interval: 30s
+      retries: 3
+      timeout: 3s
+
+networks:
+  proxy:
+    external: true
+  internal:
